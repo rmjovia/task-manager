@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f5f6f8;
+    --card: #ffffff;
+    --ink: #161a23;
+    --muted: #667085;
+    --line: #e3e6ec;
+    --yellow: #ffc700;
+    --yellow-ink: #1a1500;
+    --pending: #8a94a6;
+    --progress: #2563eb;
+    --done: #12805c;
+    --danger: #b42318;
+    --radius: 14px;
+    --background-image: url("/static/1.jpg");
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+
+    background-image: var(--background-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+
+    font: 16px/1.5 "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 96px; }
+
+  h1 {
+    margin: 0;
+    font: 800 clamp(2.4rem, 7vw, 3.5rem)/1 "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+    letter-spacing: -0.03em;
+  }
+  .summary { margin: 8px 0 28px; color: var(--muted); }
+
+  /* ---------- Composer ---------- */
+  .composer {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .field {
+    width: 100%;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font: inherit;
+    color: inherit;
+  }
+  .field:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+  .field.title { font-size: 1.1rem; font-weight: 500; }
+
+  .composer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .priority { display: flex; align-items: center; gap: 10px; }
+  .priority .label { color: var(--muted); font-size: .925rem; }
+  .pri { display: flex; gap: 6px; }
+  .pri label { position: relative; }
+  .pri input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .pri span {
+    display: grid; place-items: center;
+    width: 34px; height: 34px;
+    border: 1px solid var(--line); border-radius: 50%;
+    font-weight: 600; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .pri input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .pri input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .primary {
+    padding: 11px 20px;
+    background: var(--yellow); color: var(--yellow-ink);
+    border: 0; border-radius: 10px;
+    font: inherit; font-weight: 600; cursor: pointer;
+    transition: filter .15s;
+  }
+  .primary:hover { filter: brightness(.95); }
+  .primary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .form-error { margin: 0; color: var(--danger); font-size: .925rem; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 12px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tab {
+    padding: 8px 12px;
+    background: transparent; color: var(--muted);
+    border: 0; border-radius: 999px;
+    font: inherit; font-weight: 500; cursor: pointer;
+  }
+  .tab b { margin-left: 4px; font-weight: 500; opacity: .75; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .tab:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  .search { position: relative; flex: 1; min-width: 180px; max-width: 280px; }
+  .search .field { padding-right: 70px; }
+  .search .link { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); }
+
+  .link {
+    padding: 4px 6px;
+    background: none; color: var(--muted);
+    border: 0; border-radius: 6px;
+    font: inherit; font-size: .875rem; text-decoration: underline; cursor: pointer;
+  }
+  .link:hover { color: var(--ink); }
+  .link:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+  /* ---------- Task list ---------- */
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+
+  .task {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 14px 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--pending);
+    border-radius: var(--radius);
+  }
+  .task.in_progress { border-left-color: var(--progress); }
+  .task.done { border-left-color: var(--done); }
+
+  .task-title { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .task.done .task-title { color: var(--muted); text-decoration: line-through; }
+  .task-note { margin: 2px 0 0; color: var(--muted); font-size: .925rem; overflow-wrap: anywhere; }
+
+  .dots { display: inline-flex; gap: 3px; margin-top: 8px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+  .dots i.on { background: var(--ink); }
+
+  .seg { display: inline-flex; padding: 3px; background: #eef0f4; border-radius: 999px; }
+  .seg button {
+    padding: 6px 12px;
+    background: transparent; color: var(--muted);
+    border: 0; border-radius: 999px;
+    font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .seg button[aria-pressed="true"][data-s="pending"] { background: #fff; color: var(--ink); }
+  .seg button[aria-pressed="true"][data-s="in_progress"] { background: var(--progress); color: #fff; }
+  .seg button[aria-pressed="true"][data-s="done"] { background: var(--done); color: #fff; }
+
+  .ghost {
+    padding: 8px 10px;
+    background: transparent; color: var(--muted);
+    border: 0; border-radius: 8px;
+    font: inherit; font-size: .875rem; cursor: pointer;
+  }
+  .ghost:hover { color: var(--danger); background: #fdecea; }
+  .ghost:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+
+  .empty { padding: 32px 20px; border: 1px dashed #c9ceda; border-radius: var(--radius); }
+  .empty h2 { margin: 0 0 4px; font-size: 1.15rem; }
+  .empty p { margin: 0 0 8px; color: var(--muted); }
+  .empty .link { padding-left: 0; }
+
+  footer { margin-top: 36px; font-size: .875rem; color: var(--muted); }
+  footer a { color: inherit; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    max-width: 90vw;
+    padding: 10px 16px;
+    background: var(--ink); color: #fff;
+    border-radius: 10px;
+    opacity: 0; pointer-events: none;
+    transform: translate(-50%, 16px);
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { background: var(--danger); }
+
+  @media (max-width: 560px) {
+    .task { grid-template-columns: 1fr auto; }
+    .task-main { grid-column: 1 / -1; }
+    .search { max-width: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Tasks</h1>
+  <p class="summary" id="summary">Loading...</p>
+
+  <form class="composer" id="form" novalidate>
+    <input class="field title" id="title" type="text" maxlength="100" placeholder="What needs doing?" aria-label="Task title" autocomplete="off">
+    <input class="field" id="description" type="text" maxlength="500" placeholder="Add a note (optional)" aria-label="Note" autocomplete="off">
+    <p class="form-error" id="formError" role="alert" hidden></p>
+    <div class="composer-row">
+      <div class="priority">
+        <span class="label" id="priorityLabel">Priority (5 is highest)</span>
+        <div class="pri" role="radiogroup" aria-labelledby="priorityLabel">
+          <label><input type="radio" name="priority" value="1"><span>1</span></label>
+          <label><input type="radio" name="priority" value="2"><span>2</span></label>
+          <label><input type="radio" name="priority" value="3" checked><span>3</span></label>
+          <label><input type="radio" name="priority" value="4"><span>4</span></label>
+          <label><input type="radio" name="priority" value="5"><span>5</span></label>
+        </div>
+      </div>
+      <button class="primary" type="submit">Add task</button>
+    </div>
+  </form>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab" type="button" data-filter="all" aria-pressed="true">All <b>0</b></button>
+      <button class="tab" type="button" data-filter="pending" aria-pressed="false">Pending <b>0</b></button>
+      <button class="tab" type="button" data-filter="in_progress" aria-pressed="false">In progress <b>0</b></button>
+      <button class="tab" type="button" data-filter="done" aria-pressed="false">Done <b>0</b></button>
+    </div>
+    <div class="search">
+      <input class="field" id="search" type="search" placeholder="Search by title" aria-label="Search tasks" autocomplete="off">
+      <button class="link" id="clearSearch" type="button" hidden>Clear</button>
+    </div>
+  </div>
+
+  <ul id="list"></ul>
+
+  <footer>Built on a REST API. <a href="/docs">View the API docs</a></footer>
+  <footer>Made with ❤️ Mukisa Racheal Jovia</footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const API = "/api/v1/tasks";
+const STATUSES = [["pending", "Pending"], ["in_progress", "In progress"], ["done", "Done"]];
+const $ = id => document.getElementById(id);
+
+let tasks = [];
+let filter = "all";
+let search = "";
+let notice = null;
+let seq = 0;
+
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  kids.flat().forEach(k => k && node.append(k));
+  return node;
+}
+
+let toastTimer;
+function toast(message, isError = false) {
+  const t = $("toast");
+  t.textContent = message;
+  t.classList.toggle("error", isError);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+async function errorText(res) {
+  try {
+    const body = await res.json();
+    if (body.details) {
+      return body.details.map(d =>
+        d.message.toLowerCase().startsWith(d.field.toLowerCase()) ? d.message : `${d.field}: ${d.message}`
+      ).join(". ");
+    }
+    return body.error || "Something went wrong";
+  } catch {
+    return "Something went wrong";
+  }
+}
+
+/* ---------- Load and render ---------- */
+async function load() {
+  const mine = ++seq;
+  const url = `${API}?limit=100` + (search ? `&search=${encodeURIComponent(search)}` : "");
+  try {
+    const res = await fetch(url);
+    if (mine !== seq) return;
+    if (res.ok) {
+      tasks = await res.json();
+      notice = null;
+    } else if (res.status === 404 && search) {
+      tasks = [];
+      notice = { title: "Task not found", text: `Nothing matches \u201C${search}\u201D. Check the spelling or clear the search.`, clear: true };
+    } else {
+      tasks = [];
+      notice = { title: "Couldn\u2019t load tasks", text: await errorText(res) };
+    }
+  } catch {
+    if (mine !== seq) return;
+    tasks = [];
+    notice = { title: "Can\u2019t reach the server", text: "Make sure the server is running, then reload the page." };
+  }
+  render();
+}
+
+function render() {
+  const count = s => tasks.filter(t => t.status === s).length;
+  const open = count("pending") + count("in_progress");
+  $("summary").textContent = tasks.length ? `${open} open, ${count("done")} done` : "Nothing here yet";
+
+  document.querySelectorAll(".tab").forEach(b => {
+    const f = b.dataset.filter;
+    b.setAttribute("aria-pressed", String(f === filter));
+    b.querySelector("b").textContent = f === "all" ? tasks.length : count(f);
+  });
+
+  const list = $("list");
+  list.replaceChildren();
+
+  if (notice) {
+    list.append(emptyCard(notice));
+    return;
+  }
+  const visible = filter === "all" ? tasks : tasks.filter(t => t.status === filter);
+  if (!visible.length) {
+    if (!tasks.length) {
+      list.append(emptyCard({ title: "No tasks yet", text: "Add your first task above." }));
+    } else {
+      const label = STATUSES.find(s => s[0] === filter)[1].toLowerCase();
+      list.append(emptyCard({ title: `No ${label} tasks`, text: "Change a task\u2019s status to see it here." }));
+    }
+    return;
+  }
+  visible.forEach(t => list.append(row(t)));
+}
+
+function emptyCard(n) {
+  const li = el("li", { className: "empty" },
+    el("h2", { textContent: n.title }),
+    el("p", { textContent: n.text }));
+  if (n.clear) {
+    li.append(el("button", { className: "link", type: "button", textContent: "Clear search", onclick: clearSearch }));
+  }
+  return li;
+}
+
+function dots(p) {
+  const wrap = el("span", { className: "dots", role: "img" });
+  wrap.setAttribute("aria-label", `Priority ${p} of 5`);
+  for (let i = 1; i <= 5; i++) wrap.append(el("i", { className: i <= p ? "on" : "" }));
+  return wrap;
+}
+
+function row(t) {
+  const li = el("li", { className: `task ${t.status}` });
+
+  const main = el("div", { className: "task-main" },
+    el("p", { className: "task-title", textContent: t.title }),
+    t.description ? el("p", { className: "task-note", textContent: t.description }) : null,
+    dots(t.priority));
+
+  const seg = el("div", { className: "seg", role: "group" });
+  seg.setAttribute("aria-label", `Status for ${t.title}`);
+  STATUSES.forEach(([value, label]) => {
+    const b = el("button", { type: "button", textContent: label });
+    b.dataset.s = value;
+    b.setAttribute("aria-pressed", String(t.status === value));
+    b.onclick = () => setStatus(t, value);
+    seg.append(b);
+  });
+
+  const del = el("button", { className: "ghost", type: "button", textContent: "Delete" });
+  del.setAttribute("aria-label", `Delete ${t.title}`);
+  del.onclick = () => remove(t);
+
+  li.append(main, seg, del);
+  return li;
+}
+
+/* ---------- Actions ---------- */
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("formError");
+  try {
+    const res = await fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: $("title").value,
+        description: $("description").value,
+        priority: Number(document.querySelector('input[name="priority"]:checked').value),
+      }),
+    });
+    if (!res.ok) {
+      err.textContent = await errorText(res);
+      err.hidden = false;
+      $("title").focus();
+      return;
+    }
+    err.hidden = true;
+    $("title").value = "";
+    $("description").value = "";
+    search = "";
+    $("search").value = "";
+    $("clearSearch").hidden = true;
+    toast("Task added");
+    await load();
+    $("title").focus();
+  } catch {
+    err.textContent = "Can\u2019t reach the server.";
+    err.hidden = false;
+  }
+});
+
+async function setStatus(t, status) {
+  if (t.status === status) return;
+  try {
+    const res = await fetch(`${API}/${t.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: t.title, description: t.description, status, priority: t.priority }),
+    });
+    if (!res.ok) {
+      toast(await errorText(res), true);
+      return;
+    }
+    toast(`Marked ${STATUSES.find(s => s[0] === status)[1].toLowerCase()}`);
+    load();
+  } catch {
+    toast("Can\u2019t reach the server", true);
+  }
+}
+
+async function remove(t) {
+  try {
+    const res = await fetch(`${API}/${t.id}`, { method: "DELETE" });
+    if (!res.ok && res.status !== 404) {
+      toast(await errorText(res), true);
+      return;
+    }
+    toast("Task deleted");
+    load();
+  } catch {
+    toast("Can\u2019t reach the server", true);
+  }
+}
+
+/* ---------- Search and filters ---------- */
+function clearSearch() {
+  search = "";
+  $("search").value = "";
+  $("clearSearch").hidden = true;
+  load();
+}
+
+let searchTimer;
+$("search").addEventListener("input", e => {
+  $("clearSearch").hidden = !e.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    search = e.target.value.trim();
+    load();
+  }, 250);
+});
+$("clearSearch").onclick = clearSearch;
+
+document.querySelectorAll(".tab").forEach(b => {
+  b.onclick = () => {
+    filter = b.dataset.filter;
+    render();
+  };
+});
+
+load();
+</script>
+</body>
+</html>
