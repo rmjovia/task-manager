@@ -2,6 +2,9 @@
 
 A task manager built with **Python, FastAPI and SQLite**. It has a REST API and a small web page that uses it.
 
+<img width="1848" height="867" alt="image" src="https://github.com/user-attachments/assets/1d9cab2c-2252-42ab-8f6c-b9edef608a22" />
+
+
 ## Features
 
 - Task fields: id, title, description, status, priority, created_at
